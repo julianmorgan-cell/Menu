@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Rolling Lounge — Cigar Menu</title>
+  <meta name="theme-color" content="#0a0a0a" />
+  <style>
+    :root {
+      --bg: #0b0b0f;
+      --card: #14141b;
+      --muted: #9aa0a6;
+      --text: #e8eaed;
+      --accent: #1db954; /* subtle emerald vibe */
+      --accent-2: #b08968; /* cigar band bronze */
+      --danger: #ef4444;
+      --radius: 16px;
+      --shadow: 0 8px 24px rgba(0,0,0,.35);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 20% -10%, #101018, #060608 70%), var(--bg);
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+    }
+    header {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: saturate(1.2) blur(8px);
+      background: rgba(6,6,8,.6);
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    .title {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    .title h1 { margin: 0; font-size: 22px; letter-spacing: .4px; }
+    .badge { font-size: 12px; color: var(--bg); background: linear-gradient(90deg, var(--accent-2), #d4a373); padding: 4px 8px; border-radius: 999px; }
+
+    .toolbar { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
+    @media (min-width: 720px) {
+      .toolbar { grid-template-columns: 1.1fr .9fr .9fr auto auto; align-items: center; }
+    }
+    .input, select, button {
+      width: 100%;
+      padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.08);
+      background: var(--card); color: var(--text);
+      outline: none; box-shadow: var(--shadow);
+    }
+    .input::placeholder { color: #7c8187; }
+    button { cursor: pointer; transition: transform .05s ease, filter .2s ease; }
+    button:active { transform: translateY(1px) scale(.996); }
+    .btn { background: linear-gradient(180deg, #1bbf6a, #138d4a); border: none; font-weight: 600; }
+    .btn-quiet { background: #1f2937; border: 1px solid rgba(255,255,255,.08); }
+    .btn-danger { background: linear-gradient(180deg, #ff6b6b, #ef4444); border: none; }
+
+    main { padding: 18px 16px 120px; }
+    .grid { display: grid; gap: 14px; grid-template-columns: repeat( auto-fill, minmax(240px, 1fr) ); }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01));
+      border: 1px solid rgba(255,255,255,.08); border-radius: var(--radius); box-shadow: var(--shadow);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .card .img { aspect-ratio: 16/10; background: #0f0f14 center / cover no-repeat; }
+    .card .body { padding: 14px; display: grid; gap: 8px; }
+    .row { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .title-sm { font-size: 16px; font-weight: 700; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .chip { font-size: 12px; padding: 4px 8px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; }
+    .price { font-weight: 700; letter-spacing: .3px; }
+
+    .admin-actions { display: flex; gap: 8px; margin-top: 8px; }
+
+    .footerbar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; padding: 10px;
+      background: linear-gradient(180deg, rgba(6,6,8,0), rgba(6,6,8,.9) 35%, rgba(6,6,8,1));
+      border-top: 1px solid rgba(255,255,255,.06);
+    }
+    .footer-inner { max-width: 1100px; margin: 0 auto; display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* Modal */
+    dialog { width: min(720px, 96vw); border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 0; background: #0e0e13; color: var(--text); box-shadow: var(--shadow); }
+    dialog::backdrop { backdrop-filter: blur(2px); background: rgba(0,0,0,.45); }
+    .modal-head { padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,.08); display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: 16px; }
+    .form-grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
+    @media (min-width: 680px){ .form-grid { grid-template-columns: 1fr 1fr; } }
+    .form-grid label { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: block; }
+    .form-grid input, .form-grid textarea, .form-grid select { width: 100%; padding: 12px 12px; border-radius: 12px; background: #16161e; border: 1px solid rgba(255,255,255,.12); color: var(--text); }
+    .form-grid textarea { min-height: 84px; grid-column: 1 / -1; resize: vertical; }
+    .flex { display: flex; gap: 10px; align-items: center; }
+    .right { margin-left: auto; }
+    .hide { display: none !important; }
+    .switch { position: relative; width: 46px; height: 26px; background: #1f2937; border-radius: 999px; border: 1px solid rgba(255,255,255,.1); }
+    .switch input { display: none; }
+    .knob { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; background: #fff; border-radius: 50%; transition: left .2s; }
+    .switch input:checked + .knob { left: 22px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="title">
+        <h1>Rolling Lounge — Cigar Menu</h1>
+        <span class="badge">Admin-capable • Offline-ready</span>
+      </div>
+      <div class="toolbar">
+        <input id="search" class="input" placeholder="Search cigars, brands, notes…" />
+        <select id="filterStrength">
+          <option value="">All strengths</option>
+          <option>Mild</option>
+          <option>Medium</option>
+          <option>Full</option>
+        </select>
+        <select id="sortBy">
+          <option value="name">Sort: Name (A–Z)</option>
+          <option value="price">Sort: Price (low→high)</option>
+          <option value="strength">Sort: Strength</option>
+        </select>
+        <button id="btnAdd" class="btn hide">+ Add Cigar</button>
+        <button id="btnAdmin" class="btn-quiet">Unlock Admin</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="grid" class="grid"></div>
+  </main>
+
+  <div class="footerbar">
+    <div class="footer-inner">
+      <button id="btnExport" class="btn-quiet">Export JSON</button>
+      <input id="fileImport" type="file" accept="application/json" class="hide" />
+      <button id="btnImport" class="btn-quiet">Import JSON</button>
+      <div class="flex right" title="Toggle in-stock filter">
+        <span class="muted" style="font-size:13px">Show in‑stock only</span>
+        <label class="switch">
+          <input id="inStockOnly" type="checkbox" />
+          <span class="knob"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for add/edit -->
+  <dialog id="modal">
+    <div class="modal-head">
+      <strong id="modalTitle">Add Cigar</strong>
+      <button id="modalClose" class="btn-quiet" style="width:auto;padding:8px 10px">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="form" class="form-grid">
+        <div>
+          <label>Name*</label>
+          <input name="name" required placeholder="e.g., Romeo y Julieta Reserva Real Toro" />
+        </div>
+        <div>
+          <label>Brand</label>
+          <input name="brand" placeholder="Brand/Line" />
+        </div>
+        <div>
+          <label>Wrapper</label>
+          <input name="wrapper" placeholder="e.g., Ecuadorian Connecticut" />
+        </div>
+        <div>
+          <label>Binder</label>
+          <input name="binder" placeholder="e.g., Nicaraguan" />
+        </div>
+        <div>
+          <label>Filler</label>
+          <input name="filler" placeholder="e.g., Dominican, Nicaraguan" />
+        </div>
+        <div>
+          <label>Origin</label>
+          <input name="origin" placeholder="e.g., Dominican Republic" />
+        </div>
+        <div>
+          <label>Strength</label>
+          <select name="strength">
+            <option value="">—</option>
+            <option>Mild</option>
+            <option>Medium</option>
+            <option>Full</option>
+          </select>
+        </div>
+        <div>
+          <label>Length (in)</label>
+          <input name="length" type="number" step="0.1" placeholder="6" />
+        </div>
+        <div>
+          <label>Ring Gauge</label>
+          <input name="ringGauge" type="number" step="1" placeholder="50" />
+        </div>
+        <div>
+          <label>Price ($)</label>
+          <input name="price" type="number" step="0.01" placeholder="12" />
+        </div>
+        <div>
+          <label>Image URL</label>
+          <input name="imageUrl" placeholder="https://… (optional)" />
+        </div>
+        <div class="flex" style="gap:8px">
+          <label class="muted" style="margin:0">In Stock</label>
+          <input name="inStock" type="checkbox" />
+        </div>
+        <div style="grid-column:1/-1">
+          <label>Flavor Notes / Pairing</label>
+          <textarea name="notes" placeholder="e.g., Creamy cedar, almond, and vanilla. Pairs with single malt or old fashioned."></textarea>
+        </div>
+        <div class="flex right" style="grid-column:1/-1">
+          <button id="btnDelete" type="button" class="btn-danger hide">Delete</button>
+          <button class="btn" type="submit">Save</button>
+        </div>
+        <input type="hidden" name="id" />
+      </form>
+    </div>
+  </dialog>
+
+  <script>
+    // --- Simple data store in localStorage ---
+    const STORAGE_KEY = 'rl_cigars_v1';
+    const ADMIN_KEY = 'rl_admin_unlocked';
+    const DEFAULT_PIN = '1234'; // change this after first run
+
+    /** @type {Array} */
+    let cigars = [];
+    let admin = false;
+
+    const $ = (sel, el=document) => el.querySelector(sel);
+    const $$ = (sel, el=document) => Array.from(el.querySelectorAll(sel));
+
+    const grid = $('#grid');
+    const search = $('#search');
+    const filterStrength = $('#filterStrength');
+    const sortBy = $('#sortBy');
+    const inStockOnly = $('#inStockOnly');
+    const btnAdd = $('#btnAdd');
+    const btnAdmin = $('#btnAdmin');
+    const btnExport = $('#btnExport');
+    const btnImport = $('#btnImport');
+    const fileImport = $('#fileImport');
+
+    const modal = $('#modal');
+    const modalTitle = $('#modalTitle');
+    const modalClose = $('#modalClose');
+    const form = $('#form');
+    const btnDelete = $('#btnDelete');
+
+    function load() {
+      try {
+        cigars = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch(e) { cigars = []; }
+      if (!Array.isArray(cigars)) cigars = [];
+      if (!cigars.length) seed();
+      admin = localStorage.getItem(ADMIN_KEY) === '1';
+      reflectAdmin();
+      render();
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cigars));
+    }
+
+    function seed() {
+      cigars = [
+        { id: uid(), name: 'Reserva Real Toro', brand: 'Romeo y Julieta', wrapper: 'Ecuadorian Connecticut', binder: 'Nicaraguan', filler: 'Dominican, Nicaraguan', origin: 'Dominican Republic', strength: 'Mild', length: 6, ringGauge: 54, price: 12, notes: 'Creamy cedar, almond, vanilla. Great for newcomers. Pair with bourbon or light lager.', imageUrl: '', inStock: true },
+        { id: uid(), name: 'Liga Privada No.9 Robusto', brand: 'Drew Estate', wrapper: 'Connecticut Broadleaf', binder: 'Brazilian Mata Fina', filler: 'Honduran, Nicaraguan', origin: 'Nicaragua', strength: 'Full', length: 5, ringGauge: 54, price: 16.5, notes: 'Dense chocolate, espresso, black pepper. Pair with stout or rye whiskey.', imageUrl: '', inStock: true },
+        { id: uid(), name: 'Oliva Serie V Melanio Figurado', brand: 'Oliva', wrapper: 'Ecuadorian Sumatra', binder: 'Nicaraguan', filler: 'Nicaraguan Ligero', origin: 'Nicaragua', strength: 'Full', length: 6.5, ringGauge: 52, price: 17, notes: 'Cocoa, leather, baking spice. Celebration smoke. Pair with espresso or Cabernet.', imageUrl: '', inStock: true },
+        { id: uid(), name: 'Perdomo 10th Anniversary Champagne', brand: 'Perdomo', wrapper: 'Connecticut Shade', binder: 'Nicaraguan', filler: 'Nicaraguan', origin: 'Nicaragua', strength: 'Mild', length: 6, ringGauge: 54, price: 10, notes: 'Smooth honey, cream, and toast. Crowd-pleaser. Pair with Prosecco or wheat beer.', imageUrl: '', inStock: false },
+        { id: uid(), name: 'Arturo Fuente Hemingway Short Story', brand: 'Arturo Fuente', wrapper: 'Cameroon', binder: 'Dominican', filler: 'Dominican', origin: 'Dominican Republic', strength: 'Medium', length: 4, ringGauge: 49, price: 9.5, notes: 'Sweet spice, cedar, and nutty finish. Short and refined. Pair with rum or old fashioned.', imageUrl: '', inStock: true }
+      ];
+      save();
+    }
+
+    function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
+
+    function render() {
+      const q = (search.value || '').toLowerCase();
+      const str = filterStrength.value;
+      const stockOnly = inStockOnly.checked;
+      const sorted = [...cigars].filter(c => {
+        const pool = `${c.name} ${c.brand} ${c.wrapper} ${c.binder} ${c.filler} ${c.origin} ${c.notes}`.toLowerCase();
+        const passQ = !q || pool.includes(q);
+        const passS = !str || c.strength === str;
+        const passStock = !stockOnly || !!c.inStock;
+        return passQ && passS && passStock;
+      }).sort((a,b) => {
+        const key = sortBy.value;
+        if (key === 'price') return (a.price||0) - (b.price||0);
+        if (key === 'strength') return (a.strength||'').localeCompare(b.strength||'');
+        return (a.name||'').localeCompare(b.name||'');
+      });
+
+      grid.innerHTML = '';
+      if (!sorted.length) {
+        grid.innerHTML = `<div class="muted" style="padding:20px">No cigars match your filters.</div>`;
+        return;
+      }
+
+      for (const c of sorted) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        const img = document.createElement('div');
+        img.className = 'img';
+        if (c.imageUrl) img.style.backgroundImage = `url("${c.imageUrl}")`;
+        else img.style.backgroundImage = 'linear-gradient(135deg, #1f1f27, #13131a)';
+
+        const body = document.createElement('div');
+        body.className = 'body';
+        body.innerHTML = `
+          <div class="row"><div class="title-sm">${escapeHtml(c.name||'Unnamed')}</div><div class="chip">${escapeHtml(c.strength||'—')}</div></div>
+          <div class="muted">${escapeHtml([c.brand, c.origin].filter(Boolean).join(' • ') || '—')}</div>
+          <div class="muted">${escapeHtml([c.wrapper, c.binder, c.filler].filter(Boolean).join(' • ') || '')}</div>
+          <div class="row"><div class="muted">${dimens(c)}</div><div class="price">$${fmt(c.price)}</div></div>
+          <div class="muted" style="min-height:34px">${escapeHtml(c.notes||'')}</div>
+          <div class="row">
+            <div class="chip" title="Stock status" style="border-color:${c.inStock? 'rgba(29,185,84,.6)': 'rgba(239,68,68,.5)'}">${c.inStock? 'In stock' : 'Out of stock'}</div>
+            <div class="right admin-actions ${admin? '' : 'hide'}">
+              <button class="btn-quiet" data-edit="${c.id}">Edit</button>
+              <button class="btn-danger" data-del="${c.id}">Delete</button>
+            </div>
+          </div>
+        `;
+
+        card.appendChild(img); card.appendChild(body);
+        grid.appendChild(card);
+      }
+
+      // bind admin buttons
+      if (admin) {
+        $$('[data-edit]').forEach(b => b.addEventListener('click', () => openEdit(b.getAttribute('data-edit'))));
+        $$('[data-del]').forEach(b => b.addEventListener('click', () => del(b.getAttribute('data-del'))));
+      }
+    }
+
+    function escapeHtml(s='') {
+      return s.replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+    }
+    function fmt(n) { return (Number(n||0)).toFixed(2); }
+    function dimens(c) {
+      const L = c.length ? `${c.length}\"` : '';
+      const R = c.ringGauge ? `x ${c.ringGauge}` : '';
+      return (L+R).trim() || '—';
+    }
+
+    function reflectAdmin() {
+      btnAdd.classList.toggle('hide', !admin);
+      $$('.admin-actions').forEach(el => el.classList.toggle('hide', !admin));
+      btnAdmin.textContent = admin ? 'Lock Admin' : 'Unlock Admin';
+    }
+
+    function openAdd() {
+      modalTitle.textContent = 'Add Cigar';
+      form.reset();
+      form.id.value = '';
+      btnDelete.classList.add('hide');
+      modal.showModal();
+    }
+
+    function openEdit(id) {
+      const c = cigars.find(x => x.id === id);
+      if (!c) return;
+      modalTitle.textContent = 'Edit Cigar';
+      for (const [k,v] of Object.entries(c)) {
+        if (k in form) {
+          if (form[k].type === 'checkbox') form[k].checked = !!v;
+          else form[k].value = v ?? '';
+        }
+      }
+      btnDelete.classList.remove('hide');
+      modal.showModal();
+    }
+
+    function del(id) {
+      if (!confirm('Delete this cigar?')) return;
+      cigars = cigars.filter(x => x.id !== id);
+      save(); render();
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form).entries());
+      data.inStock = !!form.inStock.checked;
+      // coerce numbers
+      for (const k of ['price','length','ringGauge']) if (data[k] !== '') data[k] = Number(data[k]);
+
+      if (data.id) {
+        const i = cigars.findIndex(x => x.id === data.id);
+        if (i >= 0) cigars[i] = { ...cigars[i], ...data };
+      } else {
+        data.id = uid();
+        cigars.unshift(data);
+      }
+      save(); render(); modal.close();
+    });
+
+    btnDelete.addEventListener('click', () => {
+      const id = form.id.value;
+      if (!id) return;
+      del(id);
+      modal.close();
+    });
+
+    modalClose.addEventListener('click', () => modal.close());
+
+    // Filters / search
+    [search, filterStrength, sortBy, inStockOnly].forEach(el => el.addEventListener('input', render));
+
+    // Admin lock
+    btnAdmin.addEventListener('click', () => {
+      if (admin) {
+        admin = false; localStorage.removeItem(ADMIN_KEY); reflectAdmin(); return;
+      }
+      const pin = prompt('Enter Admin PIN');
+      if (pin === DEFAULT_PIN) {
+        admin = true; localStorage.setItem(ADMIN_KEY, '1'); reflectAdmin();
+        alert('Admin unlocked. Tip: change the PIN in the code later.');
+      } else {
+        alert('Incorrect PIN.');
+      }
+    });
+
+    // Add
+    btnAdd.addEventListener('click', openAdd);
+
+    // Export / Import
+    btnExport.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(cigars, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `rolling-lounge-cigars-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    btnImport.addEventListener('click', () => fileImport.click());
+    fileImport.addEventListener('change', () => {
+      const f = fileImport.files[0]; if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const arr = JSON.parse(reader.result);
+          if (!Array.isArray(arr)) throw new Error('Invalid file');
+          cigars = arr.map(normalize);
+          save(); render();
+          alert('Import complete.');
+        } catch (err) { alert('Import failed: ' + err.message); }
+        finally { fileImport.value = ''; }
+      };
+      reader.readAsText(f);
+    });
+
+    function normalize(c) {
+      const o = { id: uid(), name: '', brand: '', wrapper: '', binder: '', filler: '', origin: '', strength: '', length: null, ringGauge: null, price: null, notes: '', imageUrl: '', inStock: true, ...c };
+      if (!o.id) o.id = uid();
+      return o;
+    }
+
+    // Kickoff
+    load();
+  </script>
+</body>
+</html>
